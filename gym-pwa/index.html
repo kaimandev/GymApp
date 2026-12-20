@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gym PWA - Prueba Fase 1</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      background: #121212;
+      color: #f5f5f5;
+      max-width: 420px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    .card {
+      background: #1e1e1e;
+      padding: 16px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+      border: 1px solid #333;
+    }
+    .row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    input {
+      width: 100%;
+      padding: 12px;
+      font-size: 16px;
+      border-radius: 8px;
+      border: 1px solid #444;
+      background: #2a2a2a;
+      color: #fff;
+      box-sizing: border-box;
+    }
+    input::placeholder {
+      color: #888; /* El texto gris con la última marca */
+    }
+    button {
+      width: 100%;
+      padding: 14px;
+      margin-top: 12px;
+      font-size: 16px;
+      font-weight: bold;
+      border: none;
+      border-radius: 8px;
+      background: #22c55e;
+      color: #000;
+      cursor: pointer;
+    }
+    button.danger {
+      background: #333;
+      color: #f87171;
+    }
+    small { color: #aaa; }
+  </style>
+</head>
+<body>
+  <h2>Prueba de Sincronización</h2>
+
+  <!-- Simulación Rutina A -->
+  <div class="card">
+    <h3>Rutina A: Empuje v1</h3>
+    <small>Ejercicio: Press de Banca (ID: ex_banca)</small>
+    <div class="row">
+      <input id="pesoA" type="text" inputmode="decimal" placeholder="Kg">
+      <input id="repsA" type="text" inputmode="numeric" placeholder="Reps">
+      <input id="rirA"  type="text" inputmode="numeric" placeholder="RIR">
+    </div>
+    <button onclick="guardarEnRutinaA()">Guardar en Rutina A</button>
+  </div>
+
+  <!-- Simulación Rutina B -->
+  <div class="card">
+    <h3>Rutina B: Full Body v1</h3>
+    <small>Mismo ejercicio (ID: ex_banca) — mira los placeholders grises:</small>
+    <div class="row">
+      <input id="pesoB" type="text" inputmode="decimal" placeholder="-">
+      <input id="repsB" type="text" inputmode="numeric" placeholder="-">
+      <input id="rirB"  type="text" inputmode="numeric" placeholder="-">
+    </div>
+  </div>
+
+  <button class="danger" onclick="reiniciarPrueba()">Borrar datos de prueba</button>
+
+  <script src="js/db.js"></script>
+  <script>
+    const EXERCISE_ID = "ex_banca";
+
+    function actualizarPlaceholders() {
+      const ultimo = DB.getLastLogForExercise(EXERCISE_ID);
+
+      if (ultimo && ultimo.sets.length > 0) {
+        const s = ultimo.sets[0];
+        // Actualizamos los placeholders grises tanto en A como en B
+        ["A", "B"].forEach(letra => {
+          document.getElementById("peso" + letra).placeholder = s.weight + " kg";
+          document.getElementById("reps" + letra).placeholder = s.reps + " reps";
+          document.getElementById("rir"  + letra).placeholder = "RIR " + s.rir;
+        });
+      } else {
+        ["A", "B"].forEach(letra => {
+          document.getElementById("peso" + letra).placeholder = "Kg";
+          document.getElementById("reps" + letra).placeholder = "Reps";
+          document.getElementById("rir"  + letra).placeholder = "RIR";
+        });
+      }
+    }
+
+    function guardarEnRutinaA() {
+      const weight = parseFloat(document.getElementById("pesoA").value);
+      const reps = parseInt(document.getElementById("repsA").value);
+      const rir = parseInt(document.getElementById("rirA").value);
+
+      if (isNaN(weight) || isNaN(reps) || isNaN(rir)) {
+        alert("Ingresa números en los 3 campos.");
+        return;
+      }
+
+      DB.addWorkoutLog(EXERCISE_ID, "rut_empuje_v1", [{ weight, reps, rir }]);
+
+      // Limpiamos los inputs de Rutina A para ver los nuevos placeholders grises
+      document.getElementById("pesoA").value = "";
+      document.getElementById("repsA").value = "";
+      document.getElementById("rirA").value = "";
+
+      actualizarPlaceholders();
+    }
+
+    function reiniciarPrueba() {
+      DB.reset();
+      actualizarPlaceholders();
+    }
+
+    // Al abrir la página, carga el último registro guardado
+    actualizarPlaceholders();
+  </script>
+</body>
+</html>
