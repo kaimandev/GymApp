@@ -382,7 +382,7 @@ function startEditRoutine(id) {
 
   renderDraftExercises();
   renderRoutineExercisePicker();
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  routineForm.closest(".card").scrollIntoView({ behavior: "smooth", block: "start" });
   rutInputName.focus();
 }
 
