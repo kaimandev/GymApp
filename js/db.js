@@ -10,7 +10,6 @@ const DB = {
     };
   },
 
-  // Genera un ID único (ej: "ex_1734650000000_a4f2")
   generateId(prefix) {
     const random = Math.random().toString(36).slice(2, 6);
     return `${prefix}_${Date.now()}_${random}`;
@@ -39,6 +38,10 @@ const DB = {
     return this.load().exercises;
   },
 
+  getExerciseById(id) {
+    return this.load().exercises.find(ex => ex.id === id) || null;
+  },
+
   addExercise(name, notes = "") {
     const data = this.load();
     const newExercise = {
@@ -64,16 +67,74 @@ const DB = {
 
   deleteExercise(id) {
     const data = this.load();
-    // 1. Lo quitamos del catálogo maestro
     data.exercises = data.exercises.filter(ex => ex.id !== id);
-    // 2. Limpiamos su referencia en cualquier rutina (integridad de datos)
     data.routines.forEach(rut => {
       rut.exerciseIds = rut.exerciseIds.filter(exId => exId !== id);
     });
     this.save(data);
   },
 
-  // --- REGISTROS DE ENTRENAMIENTO (listos para el Paso 2.3) ---
+  // --- RUTINAS FLEXIBLES ---
+  getRoutines() {
+    return this.load().routines;
+  },
+
+  addRoutine(name, exerciseIds) {
+    const data = this.load();
+    const newRoutine = {
+      id: this.generateId("rut"),
+      name: name.trim(),
+      exerciseIds: [...exerciseIds]
+    };
+    data.routines.push(newRoutine);
+    this.save(data);
+    return newRoutine;
+  },
+
+  updateRoutine(id, name, exerciseIds) {
+    const data = this.load();
+    const routine = data.routines.find(r => r.id === id);
+    if (!routine) return null;
+
+    routine.name = name.trim();
+    routine.exerciseIds = [...exerciseIds];
+    this.save(data);
+    return routine;
+  },
+
+  deleteRoutine(id) {
+    const data = this.load();
+    data.routines = data.routines.filter(r => r.id !== id);
+    this.save(data);
+  },
+
+  // Duplica una rutina subiendo automáticamente la versión (v1 -> v2 -> v3)
+  duplicateRoutine(id) {
+    const data = this.load();
+    const original = data.routines.find(r => r.id === id);
+    if (!original) return null;
+
+    const match = original.name.match(/^(.*?)(\s*v)(\d+)$/i);
+    const baseName = match ? match[1].trim() : original.name.trim();
+    let version = match ? parseInt(match[3], 10) + 1 : 2;
+
+    let newName = `${baseName} v${version}`;
+    while (data.routines.some(r => r.name.toLowerCase() === newName.toLowerCase())) {
+      version++;
+      newName = `${baseName} v${version}`;
+    }
+
+    const copy = {
+      id: this.generateId("rut"),
+      name: newName,
+      exerciseIds: [...original.exerciseIds]
+    };
+    data.routines.push(copy);
+    this.save(data);
+    return copy;
+  },
+
+  // --- REGISTROS DE ENTRENAMIENTO (Paso 2.3) ---
   addWorkoutLog(exerciseId, routineId, sets) {
     const data = this.load();
     const newLog = {
