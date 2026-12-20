@@ -343,9 +343,14 @@ function renderRoutines() {
 
     return `
       <div class="card">
-        <div class="card-title">
-          <span>${escapeHtml(rut.name)}</span>
-          <span class="badge">${rut.exerciseIds.length} ej.</span>
+        <div class="card-header">
+          <div class="card-title">
+            <span>${escapeHtml(rut.name)}</span>
+            <span class="badge">${rut.exerciseIds.length} ej.</span>
+          </div>
+          <button class="btn btn-danger btn-icon" onclick="removeRoutine('${rut.id}')" aria-label="Eliminar rutina">
+            ${ICONS.trash}
+          </button>
         </div>
         <ul class="routine-ex-list">
           ${itemsHtml || `<li style="opacity: 0.6;">Sin ejercicios asignados</li>`}
@@ -359,9 +364,6 @@ function renderRoutines() {
           </button>
           <button class="btn btn-secondary btn-sm" onclick="duplicateRoutineAction('${rut.id}')">
             ${ICONS.copy}<span>Duplicar</span>
-          </button>
-          <button class="btn btn-danger btn-sm" onclick="removeRoutine('${rut.id}')">
-            ${ICONS.trash}<span>Eliminar</span>
           </button>
         </div>
       </div>
