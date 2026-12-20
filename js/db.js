@@ -65,6 +65,16 @@ const DB = {
     return exercise;
   },
 
+  updateExerciseNotes(id, notes) {
+    const data = this.load();
+    const exercise = data.exercises.find(ex => ex.id === id);
+    if (!exercise) return null;
+
+    exercise.notes = notes.trim();
+    this.save(data);
+    return exercise;
+  },
+
   deleteExercise(id) {
     const data = this.load();
     data.exercises = data.exercises.filter(ex => ex.id !== id);
@@ -77,6 +87,10 @@ const DB = {
   // --- RUTINAS FLEXIBLES ---
   getRoutines() {
     return this.load().routines;
+  },
+
+  getRoutineById(id) {
+    return this.load().routines.find(r => r.id === id) || null;
   },
 
   addRoutine(name, exerciseIds) {
@@ -108,7 +122,6 @@ const DB = {
     this.save(data);
   },
 
-  // Duplica una rutina subiendo automáticamente la versión (v1 -> v2 -> v3)
   duplicateRoutine(id) {
     const data = this.load();
     const original = data.routines.find(r => r.id === id);
@@ -134,7 +147,7 @@ const DB = {
     return copy;
   },
 
-  // --- REGISTROS DE ENTRENAMIENTO (Paso 2.3) ---
+  // --- REGISTROS DE ENTRENAMIENTO ---
   addWorkoutLog(exerciseId, routineId, sets) {
     const data = this.load();
     const newLog = {
@@ -150,11 +163,20 @@ const DB = {
     return newLog;
   },
 
-  getLastLogForExercise(exerciseId) {
+  getLogsForExercise(exerciseId) {
     const data = this.load();
-    const logs = data.workoutLogs
+    return data.workoutLogs
       .filter(log => log.exerciseId === exerciseId)
       .sort((a, b) => b.timestamp - a.timestamp);
-    return logs[0] || null;
+  },
+
+  getLastLogForExercise(exerciseId) {
+    return this.getLogsForExercise(exerciseId)[0] || null;
+  },
+
+  deleteWorkoutLog(logId) {
+    const data = this.load();
+    data.workoutLogs = data.workoutLogs.filter(log => log.id !== logId);
+    this.save(data);
   }
 };

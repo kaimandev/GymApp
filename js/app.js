@@ -4,26 +4,66 @@ function escapeHtml(text) {
   return div.innerHTML;
 }
 
-// --- NAVEGACIÓN ENTRE PESTAÑAS ---
-const viewTitles = {
-  routines: "Rutinas",
-  exercises: "Catálogo de Ejercicios"
-};
+// --- AVISO FLOTANTE (TOAST) ---
+const toastEl = document.getElementById("toast");
+let toastTimer = null;
 
-function switchView(viewName) {
+function showToast(message) {
+  toastEl.textContent = message;
+  toastEl.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2000);
+}
+
+// --- NAVEGACIÓN ENTRE VISTAS ---
+const headerTitle = document.getElementById("header-title");
+const btnHeaderBack = document.getElementById("btn-header-back");
+
+let currentView = "routines";
+let activeRoutineId = null;
+let activeExerciseId = null;
+
+function switchView(viewName, customTitle = null) {
+  currentView = viewName;
+
   document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
-  document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
-
   document.getElementById(`view-${viewName}`).classList.add("active");
-  document.querySelector(`.nav-btn[data-view="${viewName}"]`).classList.add("active");
-  document.getElementById("header-title").textContent = viewTitles[viewName];
+
+  // Pestaña activa abajo (las vistas de entrenamiento pertenecen a Rutinas)
+  const navTarget = (viewName === "exercises") ? "exercises" : "routines";
+  document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+  document.querySelector(`.nav-btn[data-view="${navTarget}"]`).classList.add("active");
+
+  // Botón Volver solo en vistas internas
+  btnHeaderBack.style.display =
+    (viewName === "workout" || viewName === "exercise-log") ? "inline-flex" : "none";
+
+  const defaultTitles = {
+    routines: "Rutinas",
+    exercises: "Catálogo de Ejercicios",
+    workout: "Entrenando",
+    "exercise-log": "Ejercicio"
+  };
+  headerTitle.textContent = customTitle || defaultTitles[viewName];
 
   if (viewName === "routines") {
     renderRoutineExercisePicker();
     renderDraftExercises();
     renderRoutines();
+  } else if (viewName === "exercises") {
+    renderExercises();
   }
+
+  window.scrollTo({ top: 0 });
 }
+
+btnHeaderBack.addEventListener("click", () => {
+  if (currentView === "exercise-log" && activeRoutineId) {
+    startWorkout(activeRoutineId);
+  } else {
+    switchView("routines");
+  }
+});
 
 document.querySelectorAll(".nav-btn").forEach(btn => {
   btn.addEventListener("click", () => switchView(btn.dataset.view));
@@ -125,6 +165,7 @@ exerciseForm.addEventListener("submit", (event) => {
   renderExercises();
   renderRoutineExercisePicker();
   renderRoutines();
+  showToast("✓ Ejercicio guardado");
 });
 
 btnCancel.addEventListener("click", resetExerciseForm);
@@ -143,12 +184,10 @@ const btnSaveRut = document.getElementById("btn-save-rut");
 const btnCancelRut = document.getElementById("btn-cancel-rut");
 const routinesList = document.getElementById("routines-list");
 
-// Estado en memoria: lista ordenada de IDs mientras armas o editas una rutina
 let draftExerciseIds = [];
 
 function renderRoutineExercisePicker() {
   const allExercises = [...DB.getExercises()].sort((a, b) => a.name.localeCompare(b.name));
-  // Solo mostramos ejercicios que todavía no están en el borrador actual
   const available = allExercises.filter(ex => !draftExerciseIds.includes(ex.id));
 
   if (allExercises.length === 0) {
@@ -189,12 +228,12 @@ function renderDraftExercises() {
         <div class="draft-controls">
           <button type="button" class="btn btn-secondary btn-icon"
             onclick="moveDraftExercise(${index}, -1)"
-            ${index === 0 ? "disabled" : ""} title="Subir">↑</button>
+            ${index === 0 ? "disabled" : ""}>↑</button>
           <button type="button" class="btn btn-secondary btn-icon"
             onclick="moveDraftExercise(${index}, 1)"
-            ${index === draftExerciseIds.length - 1 ? "disabled" : ""} title="Bajar">↓</button>
+            ${index === draftExerciseIds.length - 1 ? "disabled" : ""}>↓</button>
           <button type="button" class="btn btn-danger btn-icon"
-            onclick="removeDraftExercise(${index})" title="Quitar">✕</button>
+            onclick="removeDraftExercise(${index})">✕</button>
         </div>
       </div>
     `;
@@ -205,7 +244,6 @@ function moveDraftExercise(index, direction) {
   const targetIndex = index + direction;
   if (targetIndex < 0 || targetIndex >= draftExerciseIds.length) return;
 
-  // Intercambio de posiciones (igual que a, b = b, a en Python)
   [draftExerciseIds[index], draftExerciseIds[targetIndex]] =
     [draftExerciseIds[targetIndex], draftExerciseIds[index]];
 
@@ -278,7 +316,7 @@ function renderRoutines() {
 }
 
 function startEditRoutine(id) {
-  const rut = DB.getRoutines().find(r => r.id === id);
+  const rut = DB.getRoutineById(id);
   if (!rut) return;
 
   rutInputId.value = rut.id;
@@ -297,10 +335,11 @@ function startEditRoutine(id) {
 function duplicateRoutineAction(id) {
   DB.duplicateRoutine(id);
   renderRoutines();
+  showToast("✓ Rutina duplicada");
 }
 
 function removeRoutine(id) {
-  const rut = DB.getRoutines().find(r => r.id === id);
+  const rut = DB.getRoutineById(id);
   if (!rut) return;
 
   if (confirm(`¿Eliminar la rutina "${rut.name}"? (Tus ejercicios e historial NO se borrarán).`)) {
@@ -308,11 +347,6 @@ function removeRoutine(id) {
     if (rutInputId.value === id) resetRoutineForm();
     renderRoutines();
   }
-}
-
-function startWorkout(routineId) {
-  const rut = DB.getRoutines().find(r => r.id === routineId);
-  alert(`Listo para entrenar "${rut.name}". En el siguiente paso (2.3) construiremos esta pantalla con los placeholders grises.`);
 }
 
 routineForm.addEventListener("submit", (event) => {
@@ -333,9 +367,213 @@ routineForm.addEventListener("submit", (event) => {
 
   resetRoutineForm();
   renderRoutines();
+  showToast("✓ Rutina guardada");
 });
 
 btnCancelRut.addEventListener("click", resetRoutineForm);
+
+// ==========================================
+// 3. PANTALLA DE ENTRENAMIENTO Y REGISTRO RÁPIDO
+// ==========================================
+const workoutExercisesList = document.getElementById("workout-exercises-list");
+const logExNotes = document.getElementById("log-ex-notes");
+const notesStatus = document.getElementById("notes-status");
+const setsContainer = document.getElementById("sets-container");
+const btnAddSet = document.getElementById("btn-add-set");
+const btnSaveSets = document.getElementById("btn-save-sets");
+const lastLogSummary = document.getElementById("last-log-summary");
+
+let notesTimer = null;
+
+function startWorkout(routineId) {
+  const rut = DB.getRoutineById(routineId);
+  if (!rut) return;
+
+  activeRoutineId = routineId;
+  const today = DB.getTodayDate();
+
+  if (rut.exerciseIds.length === 0) {
+    workoutExercisesList.innerHTML = `
+      <div class="empty-state">Esta rutina no tiene ejercicios asignados.</div>
+    `;
+  } else {
+    workoutExercisesList.innerHTML = rut.exerciseIds.map((exId, index) => {
+      const ex = DB.getExerciseById(exId);
+      if (!ex) return "";
+
+      const lastLog = DB.getLastLogForExercise(exId);
+      const doneToday = lastLog && lastLog.date === today;
+
+      let metaText = "Sin registros previos";
+      if (lastLog && lastLog.sets.length > 0) {
+        const s0 = lastLog.sets[0];
+        metaText = `Última vez (${lastLog.date}): ${lastLog.sets.length} series · Ej. ${s0.weight} kg × ${s0.reps}`;
+      }
+
+      return `
+        <div class="card workout-ex-card" onclick="openExerciseLogger('${ex.id}')">
+          <div>
+            <div class="card-title">
+              ${index + 1}. ${escapeHtml(ex.name)}
+              ${doneToday ? `<span class="badge">✓ Hoy</span>` : ""}
+            </div>
+            <div class="workout-ex-meta">${metaText}</div>
+          </div>
+          <span style="color: var(--accent); font-size: 1.2rem;">›</span>
+        </div>
+      `;
+    }).join("");
+  }
+
+  switchView("workout", rut.name);
+}
+
+function openExerciseLogger(exerciseId) {
+  const ex = DB.getExerciseById(exerciseId);
+  if (!ex) return;
+
+  activeExerciseId = exerciseId;
+  logExNotes.value = ex.notes || "";
+  notesStatus.textContent = "";
+
+  const lastLog = DB.getLastLogForExercise(exerciseId);
+  renderSetRows(lastLog);
+  renderLastLogSummary(lastLog);
+
+  switchView("exercise-log", ex.name);
+}
+
+// Crea una fila de inputs con placeholders opcionales de la última sesión
+function createSetRowElement(setNumber, prevSet = null) {
+  const row = document.createElement("div");
+  row.className = "set-row";
+
+  const pWeight = prevSet ? `${prevSet.weight}` : "Kg";
+  const pReps = prevSet ? `${prevSet.reps}` : "Reps";
+  const pRir = (prevSet && prevSet.rir !== null && prevSet.rir !== undefined)
+    ? `${prevSet.rir}`
+    : "RIR";
+
+  row.innerHTML = `
+    <span class="set-num">${setNumber}</span>
+    <input type="text" inputmode="decimal" class="set-weight" placeholder="${pWeight}">
+    <input type="text" inputmode="numeric" class="set-reps" placeholder="${pReps}">
+    <input type="text" inputmode="numeric" class="set-rir" placeholder="${pRir}">
+    <button type="button" class="btn btn-danger btn-icon" title="Quitar serie">✕</button>
+  `;
+
+  row.querySelector("button").addEventListener("click", () => {
+    if (setsContainer.children.length <= 1) return;
+    row.remove();
+    renumberSetRows();
+  });
+
+  return row;
+}
+
+function renumberSetRows() {
+  Array.from(setsContainer.children).forEach((row, index) => {
+    row.querySelector(".set-num").textContent = index + 1;
+  });
+}
+
+function renderSetRows(lastLog) {
+  setsContainer.innerHTML = "";
+  const prevSets = (lastLog && lastLog.sets.length > 0) ? lastLog.sets : [null, null, null];
+
+  prevSets.forEach((prevSet, index) => {
+    setsContainer.appendChild(createSetRowElement(index + 1, prevSet));
+  });
+}
+
+function renderLastLogSummary(lastLog) {
+  if (!lastLog || lastLog.sets.length === 0) {
+    lastLogSummary.innerHTML = `
+      <div style="opacity: 0.75;">Primera vez registrando este ejercicio.</div>
+    `;
+    return;
+  }
+
+  const rowsHtml = lastLog.sets.map((s, i) => {
+    const rirText = (s.rir !== null && s.rir !== undefined) ? ` · RIR ${s.rir}` : "";
+    return `<li>Serie ${i + 1}: <strong>${s.weight} kg</strong> × ${s.reps} reps${rirText}</li>`;
+  }).join("");
+
+  lastLogSummary.innerHTML = `
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+      <span>Último registro: <strong>${lastLog.date}</strong></span>
+      <button type="button" class="btn btn-danger btn-sm" onclick="undoLastLog('${lastLog.id}')">
+        Eliminar
+      </button>
+    </div>
+    <ul class="last-log-sets">${rowsHtml}</ul>
+  `;
+}
+
+function undoLastLog(logId) {
+  if (!confirm("¿Eliminar este último registro del ejercicio?")) return;
+  DB.deleteWorkoutLog(logId);
+  const updatedLast = DB.getLastLogForExercise(activeExerciseId);
+  renderSetRows(updatedLast);
+  renderLastLogSummary(updatedLast);
+  showToast("Registro eliminado");
+}
+
+// Auto-guardado de notas fijas mientras escribes
+logExNotes.addEventListener("input", () => {
+  if (!activeExerciseId) return;
+  notesStatus.textContent = "Guardando...";
+  clearTimeout(notesTimer);
+  notesTimer = setTimeout(() => {
+    DB.updateExerciseNotes(activeExerciseId, logExNotes.value);
+    notesStatus.textContent = "✓ Guardado";
+  }, 350);
+});
+
+btnAddSet.addEventListener("click", () => {
+  const nextNumber = setsContainer.children.length + 1;
+  setsContainer.appendChild(createSetRowElement(nextNumber, null));
+});
+
+btnSaveSets.addEventListener("click", () => {
+  if (!activeExerciseId) return;
+
+  const rows = Array.from(setsContainer.children);
+  const parsedSets = [];
+
+  for (const row of rows) {
+    const rawWeight = row.querySelector(".set-weight").value.trim().replace(",", ".");
+    const rawReps = row.querySelector(".set-reps").value.trim();
+    const rawRir = row.querySelector(".set-rir").value.trim();
+
+    // Si la fila completa quedó vacía, la ignoramos
+    if (!rawWeight && !rawReps && !rawRir) continue;
+
+    const weight = parseFloat(rawWeight);
+    const reps = parseInt(rawReps, 10);
+    const rir = rawRir === "" ? null : parseInt(rawRir, 10);
+
+    if (isNaN(weight) || weight < 0 || isNaN(reps) || reps <= 0 || (rawRir !== "" && (isNaN(rir) || rir < 0))) {
+      alert("Revisa tus números: ingresa peso y repeticiones válidos en las series que llenaste.");
+      return;
+    }
+
+    parsedSets.push({ weight, reps, rir });
+  }
+
+  if (parsedSets.length === 0) {
+    alert("Escribe al menos una serie antes de guardar.");
+    return;
+  }
+
+  DB.addWorkoutLog(activeExerciseId, activeRoutineId, parsedSets);
+
+  // Recargamos la vista para que los nuevos valores aparezcan ya como placeholders grises
+  const newLastLog = DB.getLastLogForExercise(activeExerciseId);
+  renderSetRows(newLastLog);
+  renderLastLogSummary(newLastLog);
+  showToast("✓ Series guardadas");
+});
 
 // Arranque inicial
 renderExercises();
