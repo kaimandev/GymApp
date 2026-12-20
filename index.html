@@ -143,6 +143,44 @@
 
       <div id="last-log-summary" class="card last-log-box"></div>
     </section>
+
+    <!-- VISTA 5: CONTROL DE PESO CORPORAL -->
+    <section id="view-weight" class="view">
+      <div id="weight-stats" class="stats-grid"></div>
+
+      <div class="card">
+        <h2 class="card-title" style="margin-bottom: 14px;">Registrar peso</h2>
+        <form id="weight-form">
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="bw-date">Fecha</label>
+              <input id="bw-date" type="date" required>
+            </div>
+            <div class="form-group">
+              <label for="bw-value">Peso (kg)</label>
+              <input id="bw-value" type="text" inputmode="decimal" placeholder="Ej. 76.4" required>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">Guardar peso</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Tendencia (Media móvil 7 días)</div>
+        <div id="weight-chart-empty" class="empty-state" style="margin-top: 10px; padding: 24px 12px;">
+          Registra tu primer peso arriba para ver la gráfica.
+        </div>
+        <div id="weight-chart-wrap" class="chart-wrapper" style="display: none;">
+          <canvas id="weight-chart"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title" style="margin-bottom: 10px;">Historial</div>
+        <div id="weight-history-list" class="weight-list"></div>
+      </div>
+    </section>
+    
   </main>
 
   <div id="toast" class="toast"></div>
@@ -166,9 +204,18 @@
       </svg>
       <span>Ejercicios</span>
     </button>
+    <button class="nav-btn" data-view="weight">
+      <svg class="icon icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+      </svg>
+      <span>Peso</span>
+    </button>
   </nav>
 
+  <script src="js/chart.umd.min.js"></script>
   <script src="js/db.js"></script>
+  <script src="js/charts.js"></script>
   <script src="js/app.js"></script>
+
 </body>
 </html>

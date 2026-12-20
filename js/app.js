@@ -43,7 +43,10 @@ function switchView(viewName, customTitle = null) {
   document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
   document.getElementById(`view-${viewName}`).classList.add("active");
 
-  const navTarget = (viewName === "exercises") ? "exercises" : "routines";
+  let navTarget = "routines";
+  if (viewName === "exercises") navTarget = "exercises";
+  if (viewName === "weight") navTarget = "weight";
+
   document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
   document.querySelector(`.nav-btn[data-view="${navTarget}"]`).classList.add("active");
 
@@ -54,7 +57,8 @@ function switchView(viewName, customTitle = null) {
     routines: "Rutinas",
     exercises: "Catálogo de Ejercicios",
     workout: "Entrenando",
-    "exercise-log": "Ejercicio"
+    "exercise-log": "Ejercicio",
+    weight: "Peso Corporal"
   };
   headerTitle.textContent = customTitle || defaultTitles[viewName];
 
@@ -64,6 +68,8 @@ function switchView(viewName, customTitle = null) {
     renderRoutines();
   } else if (viewName === "exercises") {
     renderExercises();
+  } else if (viewName === "weight") {
+    renderWeightView();
   }
 
   window.scrollTo({ top: 0 });
@@ -593,6 +599,100 @@ btnSaveSets.addEventListener("click", () => {
   renderSetRows(newLastLog);
   renderLastLogSummary(newLastLog);
   showToast("Series guardadas");
+});
+
+// ==========================================
+// 4. CONTROL DE PESO CORPORAL (MEDIA MÓVIL 7D)
+// ==========================================
+const weightForm = document.getElementById("weight-form");
+const bwDateInput = document.getElementById("bw-date");
+const bwValueInput = document.getElementById("bw-value");
+const weightStats = document.getElementById("weight-stats");
+const weightChartEmpty = document.getElementById("weight-chart-empty");
+const weightChartWrap = document.getElementById("weight-chart-wrap");
+const weightHistoryList = document.getElementById("weight-history-list");
+
+bwDateInput.value = DB.getTodayDate();
+
+function renderWeightView() {
+  const entries = DB.getBodyWeights();
+
+  if (entries.length === 0) {
+    weightStats.innerHTML = `
+      <div class="stat-card">
+        <div class="stat-label">Último peso</div>
+        <div class="stat-value">--</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Media móvil 7d</div>
+        <div class="stat-value">--</div>
+      </div>
+    `;
+    weightChartEmpty.style.display = "block";
+    weightChartWrap.style.display = "none";
+    weightHistoryList.innerHTML = `
+      <div style="font-size: 0.88rem; color: var(--text-muted);">Sin registros todavía.</div>
+    `;
+    return;
+  }
+
+  const series = Charts.computeMovingAverage7d(entries);
+  const latest = series[series.length - 1];
+
+  weightStats.innerHTML = `
+    <div class="stat-card">
+      <div class="stat-label">Último peso</div>
+      <div class="stat-value">${latest.weight.toFixed(1)} kg</div>
+      <div class="stat-sub">${latest.date}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Media móvil 7d</div>
+      <div class="stat-value" style="color: var(--accent-light);">${latest.avg7d.toFixed(1)} kg</div>
+      <div class="stat-sub">Tendencia real</div>
+    </div>
+  `;
+
+  weightChartEmpty.style.display = "none";
+  weightChartWrap.style.display = "block";
+  Charts.renderBodyWeightChart("weight-chart", entries);
+
+  // Historial ordenado del más reciente al más antiguo
+  const newestFirst = [...series].reverse();
+  weightHistoryList.innerHTML = newestFirst.map(item => `
+    <div class="weight-item">
+      <div>
+        <div class="weight-item-val">${item.weight.toFixed(1)} kg</div>
+        <div class="weight-item-date">${item.date} · Media 7d: ${item.avg7d.toFixed(1)} kg</div>
+      </div>
+      <button type="button" class="btn btn-danger btn-icon"
+        onclick="removeBodyWeight('${item.date}')" aria-label="Eliminar">
+        ${ICONS.trash}
+      </button>
+    </div>
+  `).join("");
+}
+
+function removeBodyWeight(date) {
+  if (!confirm(`¿Eliminar el registro de peso del ${date}?`)) return;
+  DB.deleteBodyWeight(date);
+  renderWeightView();
+  showToast("Registro eliminado");
+}
+
+weightForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const date = bwDateInput.value;
+  const weight = parseFloat(bwValueInput.value.trim().replace(",", "."));
+
+  if (!date || isNaN(weight) || weight <= 0) {
+    alert("Ingresa una fecha y un peso válido.");
+    return;
+  }
+
+  DB.saveBodyWeight(date, weight);
+  bwValueInput.value = "";
+  renderWeightView();
+  showToast("Peso guardado");
 });
 
 // Arranque inicial

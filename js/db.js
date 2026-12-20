@@ -178,5 +178,33 @@ const DB = {
     const data = this.load();
     data.workoutLogs = data.workoutLogs.filter(log => log.id !== logId);
     this.save(data);
+  },
+
+  // --- PESO CORPORAL ---
+  getBodyWeights() {
+    const data = this.load();
+    return [...(data.bodyWeights || [])].sort((a, b) => a.date.localeCompare(b.date));
+  },
+
+  saveBodyWeight(date, weight) {
+    const data = this.load();
+    if (!data.bodyWeights) data.bodyWeights = [];
+
+    const existing = data.bodyWeights.find(entry => entry.date === date);
+    if (existing) {
+      existing.weight = weight;
+    } else {
+      data.bodyWeights.push({ date, weight });
+    }
+
+    data.bodyWeights.sort((a, b) => a.date.localeCompare(b.date));
+    this.save(data);
+    return data.bodyWeights;
+  },
+
+  deleteBodyWeight(date) {
+    const data = this.load();
+    data.bodyWeights = (data.bodyWeights || []).filter(entry => entry.date !== date);
+    this.save(data);
   }
 };
