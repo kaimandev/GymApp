@@ -1,3 +1,17 @@
+// --- DICCIONARIO DE ICONOS SVG (100% offline) ---
+const ICONS = {
+  note: `<svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>`,
+  play: `<svg class="icon icon-sm" viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="6 4 20 12 6 20 6 4"/></svg>`,
+  edit: `<svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>`,
+  copy: `<svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>`,
+  trash: `<svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>`,
+  up: `<svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>`,
+  down: `<svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>`,
+  x: `<svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>`,
+  check: `<svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
+  chevronRight: `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>`
+};
+
 function escapeHtml(text) {
   const div = document.createElement("div");
   div.textContent = text;
@@ -9,7 +23,7 @@ const toastEl = document.getElementById("toast");
 let toastTimer = null;
 
 function showToast(message) {
-  toastEl.textContent = message;
+  toastEl.innerHTML = `${ICONS.check} <span>${escapeHtml(message)}</span>`;
   toastEl.classList.add("show");
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2000);
@@ -29,12 +43,10 @@ function switchView(viewName, customTitle = null) {
   document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
   document.getElementById(`view-${viewName}`).classList.add("active");
 
-  // Pestaña activa abajo (las vistas de entrenamiento pertenecen a Rutinas)
   const navTarget = (viewName === "exercises") ? "exercises" : "routines";
   document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
   document.querySelector(`.nav-btn[data-view="${navTarget}"]`).classList.add("active");
 
-  // Botón Volver solo en vistas internas
   btnHeaderBack.style.display =
     (viewName === "workout" || viewName === "exercise-log") ? "inline-flex" : "none";
 
@@ -100,12 +112,16 @@ function renderExercises() {
     <div class="card">
       <div class="card-title">${escapeHtml(ex.name)}</div>
       ${ex.notes
-        ? `<div class="card-note">📌 ${escapeHtml(ex.notes)}</div>`
-        : `<div class="card-note" style="opacity: 0.5;">Sin notas fijas</div>`
+        ? `<div class="card-note">${ICONS.note}<span>${escapeHtml(ex.notes)}</span></div>`
+        : `<div class="card-note" style="opacity: 0.45;">Sin notas fijas</div>`
       }
       <div class="actions-row">
-        <button class="btn btn-secondary btn-sm" onclick="startEditExercise('${ex.id}')">Editar</button>
-        <button class="btn btn-danger btn-sm" onclick="removeExercise('${ex.id}')">Eliminar</button>
+        <button class="btn btn-secondary btn-sm" onclick="startEditExercise('${ex.id}')">
+          ${ICONS.edit}<span>Editar</span>
+        </button>
+        <button class="btn btn-danger btn-sm" onclick="removeExercise('${ex.id}')">
+          ${ICONS.trash}<span>Eliminar</span>
+        </button>
       </div>
     </div>
   `).join("");
@@ -165,7 +181,7 @@ exerciseForm.addEventListener("submit", (event) => {
   renderExercises();
   renderRoutineExercisePicker();
   renderRoutines();
-  showToast("✓ Ejercicio guardado");
+  showToast("Ejercicio guardado");
 });
 
 btnCancel.addEventListener("click", resetExerciseForm);
@@ -228,12 +244,12 @@ function renderDraftExercises() {
         <div class="draft-controls">
           <button type="button" class="btn btn-secondary btn-icon"
             onclick="moveDraftExercise(${index}, -1)"
-            ${index === 0 ? "disabled" : ""}>↑</button>
+            ${index === 0 ? "disabled" : ""} aria-label="Subir">${ICONS.up}</button>
           <button type="button" class="btn btn-secondary btn-icon"
             onclick="moveDraftExercise(${index}, 1)"
-            ${index === draftExerciseIds.length - 1 ? "disabled" : ""}>↓</button>
+            ${index === draftExerciseIds.length - 1 ? "disabled" : ""} aria-label="Bajar">${ICONS.down}</button>
           <button type="button" class="btn btn-danger btn-icon"
-            onclick="removeDraftExercise(${index})">✕</button>
+            onclick="removeDraftExercise(${index})" aria-label="Quitar">${ICONS.x}</button>
         </div>
       </div>
     `;
@@ -298,17 +314,25 @@ function renderRoutines() {
     return `
       <div class="card">
         <div class="card-title">
-          ${escapeHtml(rut.name)}
+          <span>${escapeHtml(rut.name)}</span>
           <span class="badge">${rut.exerciseIds.length} ej.</span>
         </div>
         <ul class="routine-ex-list">
           ${itemsHtml || `<li style="opacity: 0.6;">Sin ejercicios asignados</li>`}
         </ul>
         <div class="actions-wrap">
-          <button class="btn btn-primary btn-sm" onclick="startWorkout('${rut.id}')">▶ Entrenar</button>
-          <button class="btn btn-secondary btn-sm" onclick="startEditRoutine('${rut.id}')">Editar</button>
-          <button class="btn btn-secondary btn-sm" onclick="duplicateRoutineAction('${rut.id}')">Duplicar</button>
-          <button class="btn btn-danger btn-sm" onclick="removeRoutine('${rut.id}')">Eliminar</button>
+          <button class="btn btn-primary btn-sm" onclick="startWorkout('${rut.id}')">
+            ${ICONS.play}<span>Entrenar</span>
+          </button>
+          <button class="btn btn-secondary btn-sm" onclick="startEditRoutine('${rut.id}')">
+            ${ICONS.edit}<span>Editar</span>
+          </button>
+          <button class="btn btn-secondary btn-sm" onclick="duplicateRoutineAction('${rut.id}')">
+            ${ICONS.copy}<span>Duplicar</span>
+          </button>
+          <button class="btn btn-danger btn-sm" onclick="removeRoutine('${rut.id}')">
+            ${ICONS.trash}<span>Eliminar</span>
+          </button>
         </div>
       </div>
     `;
@@ -335,7 +359,7 @@ function startEditRoutine(id) {
 function duplicateRoutineAction(id) {
   DB.duplicateRoutine(id);
   renderRoutines();
-  showToast("✓ Rutina duplicada");
+  showToast("Rutina duplicada");
 }
 
 function removeRoutine(id) {
@@ -367,7 +391,7 @@ routineForm.addEventListener("submit", (event) => {
 
   resetRoutineForm();
   renderRoutines();
-  showToast("✓ Rutina guardada");
+  showToast("Rutina guardada");
 });
 
 btnCancelRut.addEventListener("click", resetRoutineForm);
@@ -414,12 +438,12 @@ function startWorkout(routineId) {
         <div class="card workout-ex-card" onclick="openExerciseLogger('${ex.id}')">
           <div>
             <div class="card-title">
-              ${index + 1}. ${escapeHtml(ex.name)}
-              ${doneToday ? `<span class="badge">✓ Hoy</span>` : ""}
+              <span>${index + 1}. ${escapeHtml(ex.name)}</span>
+              ${doneToday ? `<span class="badge badge-done">${ICONS.check} Hoy</span>` : ""}
             </div>
             <div class="workout-ex-meta">${metaText}</div>
           </div>
-          <span style="color: var(--accent); font-size: 1.2rem;">›</span>
+          <span style="color: var(--text-muted);">${ICONS.chevronRight}</span>
         </div>
       `;
     }).join("");
@@ -434,7 +458,7 @@ function openExerciseLogger(exerciseId) {
 
   activeExerciseId = exerciseId;
   logExNotes.value = ex.notes || "";
-  notesStatus.textContent = "";
+  notesStatus.innerHTML = "";
 
   const lastLog = DB.getLastLogForExercise(exerciseId);
   renderSetRows(lastLog);
@@ -443,7 +467,6 @@ function openExerciseLogger(exerciseId) {
   switchView("exercise-log", ex.name);
 }
 
-// Crea una fila de inputs con placeholders opcionales de la última sesión
 function createSetRowElement(setNumber, prevSet = null) {
   const row = document.createElement("div");
   row.className = "set-row";
@@ -459,7 +482,7 @@ function createSetRowElement(setNumber, prevSet = null) {
     <input type="text" inputmode="decimal" class="set-weight" placeholder="${pWeight}">
     <input type="text" inputmode="numeric" class="set-reps" placeholder="${pReps}">
     <input type="text" inputmode="numeric" class="set-rir" placeholder="${pRir}">
-    <button type="button" class="btn btn-danger btn-icon" title="Quitar serie">✕</button>
+    <button type="button" class="btn btn-danger btn-icon" aria-label="Quitar serie">${ICONS.x}</button>
   `;
 
   row.querySelector("button").addEventListener("click", () => {
@@ -503,7 +526,7 @@ function renderLastLogSummary(lastLog) {
     <div style="display: flex; justify-content: space-between; align-items: center;">
       <span>Último registro: <strong>${lastLog.date}</strong></span>
       <button type="button" class="btn btn-danger btn-sm" onclick="undoLastLog('${lastLog.id}')">
-        Eliminar
+        ${ICONS.trash}<span>Eliminar</span>
       </button>
     </div>
     <ul class="last-log-sets">${rowsHtml}</ul>
@@ -519,14 +542,13 @@ function undoLastLog(logId) {
   showToast("Registro eliminado");
 }
 
-// Auto-guardado de notas fijas mientras escribes
 logExNotes.addEventListener("input", () => {
   if (!activeExerciseId) return;
   notesStatus.textContent = "Guardando...";
   clearTimeout(notesTimer);
   notesTimer = setTimeout(() => {
     DB.updateExerciseNotes(activeExerciseId, logExNotes.value);
-    notesStatus.textContent = "✓ Guardado";
+    notesStatus.innerHTML = `${ICONS.check} <span>Guardado</span>`;
   }, 350);
 });
 
@@ -546,7 +568,6 @@ btnSaveSets.addEventListener("click", () => {
     const rawReps = row.querySelector(".set-reps").value.trim();
     const rawRir = row.querySelector(".set-rir").value.trim();
 
-    // Si la fila completa quedó vacía, la ignoramos
     if (!rawWeight && !rawReps && !rawRir) continue;
 
     const weight = parseFloat(rawWeight);
@@ -568,11 +589,10 @@ btnSaveSets.addEventListener("click", () => {
 
   DB.addWorkoutLog(activeExerciseId, activeRoutineId, parsedSets);
 
-  // Recargamos la vista para que los nuevos valores aparezcan ya como placeholders grises
   const newLastLog = DB.getLastLogForExercise(activeExerciseId);
   renderSetRows(newLastLog);
   renderLastLogSummary(newLastLog);
-  showToast("✓ Series guardadas");
+  showToast("Series guardadas");
 });
 
 // Arranque inicial

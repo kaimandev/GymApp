@@ -1,16 +1,22 @@
 :root {
-  --bg: #06162B;
-  --surface: #0B2A4A;
-  --surface-2: #08203A;
-  --border: #1D4D7A;
-  --text: #F2E9D8;
-  --text-muted: #9CB4C5;
-  --placeholder: #627F9B;
-  --accent: #8FB3C7;
-  --accent-dark: #749BB2;
-  --accent-soft: rgba(143, 179, 199, 0.16);
+  --bg: #090D16;
+  --surface: #111827;
+  --surface-2: #0C1220;
+  --surface-hover: #1A2438;
+  --border: rgba(148, 163, 184, 0.14);
+  --border-strong: rgba(148, 163, 184, 0.24);
+  --text: #F8FAFC;
+  --text-muted: #94A3B8;
+  --placeholder: #52637A;
+  --accent: #3B82F6;
+  --accent-dark: #2563EB;
+  --accent-light: #60A5FA;
+  --accent-soft: rgba(59, 130, 246, 0.14);
+  --success: #10B981;
+  --success-soft: rgba(16, 185, 129, 0.14);
   --danger: #F87171;
-  --radius: 12px;
+  --danger-soft: rgba(239, 68, 68, 0.1);
+  --radius: 14px;
 }
 
 * {
@@ -21,18 +27,40 @@
 }
 
 body {
-  font-family: system-ui, -apple-system, sans-serif;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   background-color: var(--bg);
   color: var(--text);
-  line-height: 1.4;
-  padding-bottom: 84px;
+  line-height: 1.45;
+  padding-bottom: 88px;
+  font-variant-numeric: tabular-nums;
 }
 
+/* Iconos SVG */
+.icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.icon-sm {
+  width: 15px;
+  height: 15px;
+}
+
+.icon-lg {
+  width: 22px;
+  height: 22px;
+}
+
+/* Header */
 .app-header {
   position: sticky;
   top: 0;
-  background: rgba(6, 22, 43, 0.94);
-  backdrop-filter: blur(8px);
+  background: rgba(9, 13, 22, 0.86);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   padding: 14px 16px;
   border-bottom: 1px solid var(--border);
   z-index: 10;
@@ -42,23 +70,32 @@ body {
 }
 
 .app-header h1 {
-  font-size: 1.2rem;
+  font-size: 1.15rem;
   font-weight: 700;
+  letter-spacing: -0.02em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   background: var(--surface);
-  color: var(--accent);
-  border: 1px solid var(--border);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
   border-radius: 10px;
-  padding: 6px 12px;
-  font-size: 0.9rem;
+  padding: 7px 12px 7px 8px;
+  font-size: 0.88rem;
   font-weight: 600;
   cursor: pointer;
   flex-shrink: 0;
+}
+
+.back-btn:active {
+  background: var(--surface-hover);
+  transform: scale(0.97);
 }
 
 .container {
@@ -83,29 +120,48 @@ body {
   border-radius: var(--radius);
   padding: 16px;
   margin-bottom: 12px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
 }
 
 .card-title {
-  font-size: 1.05rem;
-  font-weight: 600;
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
   margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .card-note {
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   color: var(--text-muted);
   white-space: pre-line;
   margin-top: 6px;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.card-note .icon {
+  margin-top: 2px;
+  color: var(--accent-light);
 }
 
 /* Formularios */
 .form-group {
-  margin-bottom: 12px;
+  margin-bottom: 14px;
 }
 
 label {
-  display: block;
-  font-size: 0.85rem;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
   color: var(--text-muted);
   margin-bottom: 6px;
 }
@@ -117,9 +173,10 @@ input, textarea, select {
   font-family: inherit;
   background: var(--surface-2);
   color: var(--text);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   border-radius: 10px;
   outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 input::placeholder, textarea::placeholder {
@@ -129,25 +186,37 @@ input::placeholder, textarea::placeholder {
 
 input:focus, textarea:focus, select:focus {
   border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 textarea {
   resize: vertical;
-  min-height: 72px;
+  min-height: 74px;
 }
 
-/* Botones táctiles grandes */
+/* Botones táctiles */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 6px;
   min-height: 46px;
   padding: 10px 16px;
-  font-size: 0.95rem;
+  font-size: 0.92rem;
   font-weight: 600;
   border: none;
   border-radius: 10px;
   cursor: pointer;
+  transition: transform 0.1s ease, background-color 0.15s ease;
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
 }
 
 .btn-block {
@@ -155,37 +224,41 @@ textarea {
 }
 
 .btn-primary {
-  background: var(--accent);
-  color: #06162B;
+  background: linear-gradient(180deg, #3B82F6 0%, #2563EB 100%);
+  color: #FFFFFF;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.32);
 }
 
-.btn-primary:active {
+.btn-primary:active:not(:disabled) {
   background: var(--accent-dark);
 }
 
 .btn-secondary {
   background: var(--surface-2);
   color: var(--text);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
+}
+
+.btn-secondary:active:not(:disabled) {
+  background: var(--surface-hover);
 }
 
 .btn-danger {
-  background: transparent;
+  background: var(--danger-soft);
   color: var(--danger);
-  border: 1px solid rgba(248, 113, 113, 0.4);
+  border: 1px solid rgba(239, 68, 68, 0.25);
 }
 
 .btn-sm {
   min-height: 38px;
   padding: 6px 12px;
-  font-size: 0.85rem;
+  font-size: 0.84rem;
 }
 
 .btn-icon {
-  min-width: 36px;
-  min-height: 36px;
+  min-width: 38px;
+  min-height: 38px;
   padding: 0;
-  font-size: 1rem;
 }
 
 .actions-row {
@@ -198,15 +271,16 @@ textarea {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 12px;
+  margin-top: 14px;
 }
 
 .empty-state {
   text-align: center;
   color: var(--text-muted);
-  padding: 32px 16px;
-  border: 1px dashed var(--border);
+  padding: 36px 16px;
+  border: 1px dashed var(--border-strong);
   border-radius: var(--radius);
+  font-size: 0.92rem;
 }
 
 /* Rutinas */
@@ -238,7 +312,7 @@ textarea {
 }
 
 .draft-item-name {
-  font-size: 0.95rem;
+  font-size: 0.92rem;
   font-weight: 500;
   flex: 1;
 }
@@ -252,7 +326,7 @@ textarea {
   list-style: none;
   margin-top: 8px;
   color: var(--text-muted);
-  font-size: 0.9rem;
+  font-size: 0.88rem;
 }
 
 .routine-ex-list li {
@@ -260,23 +334,30 @@ textarea {
 }
 
 .badge {
-  display: inline-block;
-  font-size: 0.78rem;
-  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--accent-light);
   background: var(--accent-soft);
-  padding: 2px 8px;
+  padding: 3px 9px;
   border-radius: 999px;
-  margin-left: 6px;
-  vertical-align: middle;
 }
 
-/* --- PASO 2.3: ENTRENAMIENTO RÁPIDO --- */
+.badge-done {
+  color: var(--success);
+  background: var(--success-soft);
+}
+
+/* Entrenamiento rápido */
 .workout-ex-card {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   cursor: pointer;
+  transition: border-color 0.15s ease;
 }
 
 .workout-ex-card:active {
@@ -284,7 +365,7 @@ textarea {
 }
 
 .workout-ex-meta {
-  font-size: 0.85rem;
+  font-size: 0.84rem;
   color: var(--text-muted);
   margin-top: 4px;
 }
@@ -293,28 +374,34 @@ textarea {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
 }
 
 .notes-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-size: 0.78rem;
-  color: var(--accent);
+  font-weight: 600;
+  color: var(--success);
 }
 
 .sets-header,
 .set-row {
   display: grid;
-  grid-template-columns: 28px 1fr 1fr 1fr 38px;
+  grid-template-columns: 24px 1fr 1fr 1fr 38px;
   gap: 8px;
   align-items: center;
 }
 
 .sets-header {
-  font-size: 0.78rem;
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
   color: var(--text-muted);
   text-align: center;
   margin-bottom: 8px;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .set-row {
@@ -324,13 +411,15 @@ textarea {
 .set-num {
   text-align: center;
   font-weight: 700;
-  color: var(--accent);
+  color: var(--accent-light);
   font-size: 0.9rem;
 }
 
 .set-row input {
+  min-width: 0;
   text-align: center;
   padding: 12px 6px;
+  font-weight: 600;
 }
 
 .last-log-box {
@@ -340,12 +429,12 @@ textarea {
 
 .last-log-sets {
   list-style: none;
-  margin-top: 8px;
+  margin-top: 10px;
 }
 
 .last-log-sets li {
-  padding: 4px 0;
-  border-bottom: 1px solid rgba(29, 77, 122, 0.4);
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
   color: var(--text);
 }
 
@@ -356,19 +445,28 @@ textarea {
 /* Aviso flotante (Toast) */
 .toast {
   position: fixed;
-  bottom: 84px;
+  bottom: 86px;
   left: 50%;
-  transform: translateX(-50%) translateY(20px);
-  background: var(--accent);
-  color: #06162B;
-  font-weight: 700;
-  font-size: 0.9rem;
+  transform: translateX(-50%) translateY(16px);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  font-weight: 600;
+  font-size: 0.88rem;
   padding: 10px 18px;
   border-radius: 999px;
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.2s ease, transform 0.2s ease;
   z-index: 30;
+}
+
+.toast .icon {
+  color: var(--success);
 }
 
 .toast.show {
@@ -383,7 +481,9 @@ textarea {
   left: 0;
   right: 0;
   height: 68px;
-  background: var(--surface);
+  background: rgba(17, 24, 39, 0.94);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border-top: 1px solid var(--border);
   display: flex;
   justify-content: space-around;
@@ -392,19 +492,21 @@ textarea {
 }
 
 .nav-btn {
+  position: relative;
   flex: 1;
   height: 100%;
   background: none;
   border: none;
   color: var(--text-muted);
-  font-size: 0.85rem;
+  font-size: 0.78rem;
   font-weight: 600;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 5px;
   cursor: pointer;
+  transition: color 0.15s ease;
 }
 
 .nav-btn:focus {
@@ -412,9 +514,15 @@ textarea {
 }
 
 .nav-btn.active {
-  color: var(--accent);
+  color: var(--accent-light);
 }
 
-.nav-icon {
-  font-size: 1.25rem;
+.nav-btn.active::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  width: 44px;
+  height: 2px;
+  background: var(--accent);
+  border-radius: 0 0 4px 4px;
 }
