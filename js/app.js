@@ -895,3 +895,15 @@ renderExercises();
 renderRoutineExercisePicker();
 renderDraftExercises();
 renderRoutines();
+
+// ==========================================
+// 6. REGISTRO DE SERVICE WORKER (PWA OFFLINE)
+// ==========================================
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker
+      .register("./sw.js")
+      .then(() => console.log("PWA lista para funcionar sin internet"))
+      .catch((err) => console.error("Error en Service Worker:", err));
+  });
+}
