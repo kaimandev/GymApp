@@ -1,4 +1,4 @@
-const CACHE_NAME = "gymapp-v1";
+const CACHE_NAME = "gymapp-v2";
 
 const ASSETS = [
   "./",
@@ -8,6 +8,7 @@ const ASSETS = [
   "./js/chart.umd.min.js",
   "./js/db.js",
   "./js/charts.js",
+  "./js/export.js",
   "./js/app.js",
   "./icons/icon-192.png",
   "./icons/icon-512.png"

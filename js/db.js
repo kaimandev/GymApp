@@ -212,5 +212,27 @@ const DB = {
     const data = this.load();
     data.bodyWeights = (data.bodyWeights || []).filter(entry => entry.date !== date);
     this.save(data);
+  },
+// --- RESPALDO Y RESTAURACIÓN ---
+  importData(parsed) {
+    if (
+      !parsed ||
+      !Array.isArray(parsed.exercises) ||
+      !Array.isArray(parsed.routines) ||
+      !Array.isArray(parsed.workoutLogs) ||
+      !Array.isArray(parsed.bodyWeights)
+    ) {
+      throw new Error("El archivo no tiene el formato válido de GymApp.");
+    }
+
+    const cleanData = {
+      exercises: parsed.exercises,
+      routines: parsed.routines,
+      workoutLogs: parsed.workoutLogs,
+      bodyWeights: parsed.bodyWeights
+    };
+    this.save(cleanData);
+    return cleanData;
   }
+
 };

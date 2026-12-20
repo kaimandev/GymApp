@@ -740,3 +740,24 @@ input[type="date"] {
   background: var(--accent-soft);
   color: var(--accent-light);
 }
+
+/* --- FASE 5: VISTA DE DATOS Y RESPALDO --- */
+.data-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.stack-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.helper-text {
+  font-size: 0.86rem;
+  color: var(--text-muted);
+  margin-top: 4px;
+}

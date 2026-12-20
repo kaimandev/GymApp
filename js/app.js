@@ -52,6 +52,8 @@ function switchView(viewName, customTitle = null) {
     navTarget = "exercises";
   } else if (viewName === "weight") {
     navTarget = "weight";
+  } else if (viewName === "data") {
+    navTarget = "data";
   }
 
   document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
@@ -68,7 +70,8 @@ function switchView(viewName, customTitle = null) {
     workout: "Entrenando",
     "exercise-log": "Ejercicio",
     weight: "Peso Corporal",
-    "exercise-progress": "Progreso"
+    "exercise-progress": "Progreso",
+    data: "Datos y Respaldo"
   };
   headerTitle.textContent = customTitle || defaultTitles[viewName];
 
@@ -80,6 +83,8 @@ function switchView(viewName, customTitle = null) {
     renderExercises();
   } else if (viewName === "weight") {
     renderWeightView();
+  } else if (viewName === "data") {
+    renderDataView();
   }
 
   window.scrollTo({ top: 0 });
@@ -895,6 +900,97 @@ renderExercises();
 renderRoutineExercisePicker();
 renderDraftExercises();
 renderRoutines();
+
+// ==========================================
+// 5B. DATOS, EXPORTACIÓN CSV Y RESPALDO JSON
+// ==========================================
+const dataSummary = document.getElementById("data-summary");
+const btnExportWorkoutsCsv = document.getElementById("btn-export-workouts-csv");
+const btnExportWeightCsv = document.getElementById("btn-export-weight-csv");
+const btnExportJson = document.getElementById("btn-export-json");
+const btnImportJson = document.getElementById("btn-import-json");
+const inputImportJson = document.getElementById("input-import-json");
+
+function renderDataView() {
+  const data = DB.load();
+  const totalSets = (data.workoutLogs || []).reduce(
+    (acc, log) => acc + (log.sets ? log.sets.length : 0),
+    0
+  );
+
+  dataSummary.innerHTML = `
+    <div class="stat-card">
+      <div class="stat-label">Ejercicios / Rutinas</div>
+      <div class="stat-value">${data.exercises.length} / ${data.routines.length}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Series / Pesajes</div>
+      <div class="stat-value">${totalSets} / ${data.bodyWeights.length}</div>
+    </div>
+  `;
+}
+
+btnExportWorkoutsCsv.addEventListener("click", () => {
+  const ok = Exporter.exportWorkoutsCSV();
+  if (!ok) {
+    alert("Aún no tienes entrenamientos registrados para exportar.");
+    return;
+  }
+  showToast("CSV de entrenamientos descargado");
+});
+
+btnExportWeightCsv.addEventListener("click", () => {
+  const ok = Exporter.exportBodyWeightCSV();
+  if (!ok) {
+    alert("Aún no tienes registros de peso corporal para exportar.");
+    return;
+  }
+  showToast("CSV de peso corporal descargado");
+});
+
+btnExportJson.addEventListener("click", () => {
+  Exporter.exportBackupJSON();
+  showToast("Respaldo JSON descargado");
+});
+
+btnImportJson.addEventListener("click", () => {
+  inputImportJson.value = "";
+  inputImportJson.click();
+});
+
+inputImportJson.addEventListener("change", (event) => {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      const countEx = Array.isArray(parsed.exercises) ? parsed.exercises.length : 0;
+      const countRut = Array.isArray(parsed.routines) ? parsed.routines.length : 0;
+      const countLogs = Array.isArray(parsed.workoutLogs) ? parsed.workoutLogs.length : 0;
+      const countBw = Array.isArray(parsed.bodyWeights) ? parsed.bodyWeights.length : 0;
+
+      const msg =
+        `Se importarán ${countEx} ejercicios, ${countRut} rutinas, ${countLogs} sesiones y ${countBw} registros de peso.\n\n` +
+        `Esto reemplazará los datos actuales en este dispositivo. ¿Continuar?`;
+
+      if (!confirm(msg)) return;
+
+      DB.importData(parsed);
+      renderExercises();
+      renderRoutineExercisePicker();
+      renderDraftExercises();
+      renderRoutines();
+      renderDataView();
+      showToast("Respaldo importado con éxito");
+    } catch (err) {
+      alert("No se pudo importar el archivo: asegúrate de elegir un respaldo .json válido de GymApp.");
+    }
+  };
+  reader.readAsText(file);
+});
+
 
 // ==========================================
 // 6. REGISTRO DE SERVICE WORKER (PWA OFFLINE)
