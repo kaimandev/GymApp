@@ -176,7 +176,14 @@
       </div>
 
       <div class="card">
-        <div class="card-title">Tendencia (Media móvil 7 días)</div>
+        <div class="chart-card-header">
+          <div class="card-title" style="margin-bottom: 0;">Tendencia (Media móvil 7d)</div>
+          <div class="range-group" id="weight-range-group">
+            <button type="button" class="range-btn" data-range="30">30D</button>
+            <button type="button" class="range-btn" data-range="90">90D</button>
+            <button type="button" class="range-btn active" data-range="all">Todo</button>
+          </div>
+        </div>
         <div id="weight-chart-empty" class="empty-state" style="margin-top: 10px; padding: 24px 12px;">
           Registra tu primer peso arriba para ver la gráfica.
         </div>
@@ -199,6 +206,12 @@
         <div class="segmented-control">
           <button type="button" id="btn-metric-e1rm" class="seg-btn active">e1RM (Epley + RIR)</button>
           <button type="button" id="btn-metric-weight" class="seg-btn">Peso máximo</button>
+        </div>
+
+        <div class="range-group range-group-full" id="ex-range-group">
+          <button type="button" class="range-btn" data-range="30">30D</button>
+          <button type="button" class="range-btn" data-range="90">90D</button>
+          <button type="button" class="range-btn active" data-range="all">Todo</button>
         </div>
 
         <div id="ex-chart-empty" class="empty-state" style="padding: 24px 12px;">

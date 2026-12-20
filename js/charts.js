@@ -1,17 +1,33 @@
 const Charts = {
   instances: {},
 
-  // Convierte "YYYY-MM-DD" a número entero de día (evita saltos de zona horaria)
   dateToDayNum(dateStr) {
     const [y, m, d] = dateStr.split("-").map(Number);
     return Math.floor(Date.UTC(y, m - 1, d) / 86400000);
   },
 
-  // Convierte número entero de día a etiqueta corta (ej. "20 dic")
   dayNumToLabel(dayNum) {
     const months = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
     const dt = new Date(dayNum * 86400000);
     return `${dt.getUTCDate()} ${months[dt.getUTCMonth()]}`;
+  },
+
+  // Filtra una serie ya calculada a los últimos 30 días, 90 días o todo
+  filterByRange(series, range, todayStr) {
+    if (range === "all" || series.length === 0) return series;
+    const days = parseInt(range, 10);
+    const todayNum = this.dateToDayNum(todayStr);
+    const latestNum = series[series.length - 1].dayNum;
+    const refDay = Math.max(todayNum, latestNum);
+    const cutoff = refDay - (days - 1);
+    return series.filter(item => item.dayNum >= cutoff);
+  },
+
+  destroy(canvasId) {
+    if (this.instances[canvasId]) {
+      this.instances[canvasId].destroy();
+      delete this.instances[canvasId];
+    }
   },
 
   // --- CÁLCULO e1RM: EPLEY AJUSTADA CON RIR ---
@@ -20,14 +36,12 @@ const Charts = {
     const safeRir = (rir !== null && rir !== undefined && !isNaN(rir)) ? rir : 0;
     const effectiveReps = reps + safeRir;
 
-    // 1 rep al fallo (RIR 0) ya es un 1RM real, no se infla
     if (effectiveReps <= 1) return Math.round(weight * 10) / 10;
 
     const e1rm = weight * (1 + effectiveReps / 30);
     return Math.round(e1rm * 10) / 10;
   },
 
-  // Construye la serie diaria tomando la mejor serie de cada fecha
   buildExerciseSeries(logs) {
     const byDate = {};
 
@@ -70,9 +84,7 @@ const Charts = {
     const canvas = document.getElementById(canvasId);
     if (!canvas || typeof Chart === "undefined") return;
 
-    if (this.instances[canvasId]) {
-      this.instances[canvasId].destroy();
-    }
+    this.destroy(canvasId);
 
     const isE1RM = metric === "e1rm";
     const labelText = isE1RM ? "e1RM (Epley + RIR)" : "Peso máximo";
@@ -98,6 +110,7 @@ const Charts = {
         datasets: [
           {
             label: labelText,
+            clip: false,
             data: points,
             borderColor: "#3B82F6",
             backgroundColor: gradient,
@@ -115,6 +128,9 @@ const Charts = {
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        layout: {
+          padding: { top: 10, right: 12, bottom: 0, left: 4 }
+        },
         interaction: {
           mode: "nearest",
           axis: "x",
@@ -157,6 +173,7 @@ const Charts = {
             }
           },
           y: {
+            grace: "8%",
             grid: { color: "rgba(148, 163, 184, 0.08)" },
             ticks: {
               color: "#94A3B8",
@@ -192,15 +209,12 @@ const Charts = {
     });
   },
 
-  renderBodyWeightChart(canvasId, entries) {
+  renderBodyWeightChart(canvasId, series) {
     const canvas = document.getElementById(canvasId);
     if (!canvas || typeof Chart === "undefined") return;
 
-    if (this.instances[canvasId]) {
-      this.instances[canvasId].destroy();
-    }
+    this.destroy(canvasId);
 
-    const series = this.computeMovingAverage7d(entries);
     const dailyPoints = series.map(p => ({ x: p.dayNum, y: p.weight, date: p.date }));
     const avgPoints = series.map(p => ({ x: p.dayNum, y: p.avg7d, date: p.date }));
 
@@ -219,6 +233,7 @@ const Charts = {
         datasets: [
           {
             label: "Media móvil 7d",
+            clip: false,
             data: avgPoints,
             borderColor: "#3B82F6",
             backgroundColor: gradient,
@@ -232,6 +247,7 @@ const Charts = {
           },
           {
             label: "Peso diario",
+            clip: false,
             data: dailyPoints,
             showLine: false,
             borderColor: "#94A3B8",
@@ -245,6 +261,9 @@ const Charts = {
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        layout: {
+          padding: { top: 10, right: 12, bottom: 0, left: 4 }
+        },
         interaction: {
           mode: "nearest",
           axis: "x",
@@ -289,6 +308,7 @@ const Charts = {
             }
           },
           y: {
+            grace: "8%",
             grid: { color: "rgba(148, 163, 184, 0.08)" },
             ticks: {
               color: "#94A3B8",

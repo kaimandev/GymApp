@@ -640,11 +640,24 @@ const weightStats = document.getElementById("weight-stats");
 const weightChartEmpty = document.getElementById("weight-chart-empty");
 const weightChartWrap = document.getElementById("weight-chart-wrap");
 const weightHistoryList = document.getElementById("weight-history-list");
+const weightRangeButtons = document.querySelectorAll("#weight-range-group .range-btn");
 
+let weightRange = "all";
 bwDateInput.value = DB.getTodayDate();
+
+weightRangeButtons.forEach(btn => {
+  btn.addEventListener("click", () => {
+    weightRange = btn.dataset.range;
+    renderWeightView();
+  });
+});
 
 function renderWeightView() {
   const entries = DB.getBodyWeights();
+
+  weightRangeButtons.forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.range === weightRange);
+  });
 
   if (entries.length === 0) {
     weightStats.innerHTML = `
@@ -657,6 +670,8 @@ function renderWeightView() {
         <div class="stat-value">--</div>
       </div>
     `;
+    Charts.destroy("weight-chart");
+    weightChartEmpty.textContent = "Registra tu primer peso arriba para ver la gráfica.";
     weightChartEmpty.style.display = "block";
     weightChartWrap.style.display = "none";
     weightHistoryList.innerHTML = `
@@ -665,8 +680,9 @@ function renderWeightView() {
     return;
   }
 
-  const series = Charts.computeMovingAverage7d(entries);
-  const latest = series[series.length - 1];
+  // 1. Calculamos la media móvil sobre TODO el historial
+  const fullSeries = Charts.computeMovingAverage7d(entries);
+  const latest = fullSeries[fullSeries.length - 1];
 
   weightStats.innerHTML = `
     <div class="stat-card">
@@ -677,15 +693,25 @@ function renderWeightView() {
     <div class="stat-card">
       <div class="stat-label">Media móvil 7d</div>
       <div class="stat-value" style="color: var(--accent-light);">${latest.avg7d.toFixed(1)} kg</div>
-      <div class="stat-sub">Tendencia real</div>
+      <div class="stat-sub">Promedio últimos 7 días</div>
     </div>
   `;
 
-  weightChartEmpty.style.display = "none";
-  weightChartWrap.style.display = "block";
-  Charts.renderBodyWeightChart("weight-chart", entries);
+  // 2. Filtramos solo la vista de la gráfica según 30D / 90D / Todo
+  const visibleSeries = Charts.filterByRange(fullSeries, weightRange, DB.getTodayDate());
 
-  const newestFirst = [...series].reverse();
+  if (visibleSeries.length === 0) {
+    Charts.destroy("weight-chart");
+    weightChartEmpty.textContent = `Sin registros en los últimos ${weightRange} días.`;
+    weightChartEmpty.style.display = "block";
+    weightChartWrap.style.display = "none";
+  } else {
+    weightChartEmpty.style.display = "none";
+    weightChartWrap.style.display = "block";
+    Charts.renderBodyWeightChart("weight-chart", visibleSeries);
+  }
+
+  const newestFirst = [...fullSeries].reverse();
   weightHistoryList.innerHTML = newestFirst.map(item => `
     <div class="weight-item">
       <div>
@@ -732,6 +758,16 @@ const btnMetricWeight = document.getElementById("btn-metric-weight");
 const exChartEmpty = document.getElementById("ex-chart-empty");
 const exChartWrap = document.getElementById("ex-chart-wrap");
 const exHistoryList = document.getElementById("ex-history-list");
+const exRangeButtons = document.querySelectorAll("#ex-range-group .range-btn");
+
+let exRange = "all";
+
+exRangeButtons.forEach(btn => {
+  btn.addEventListener("click", () => {
+    exRange = btn.dataset.range;
+    renderExerciseProgressView();
+  });
+});
 
 function openExerciseProgress(exerciseId, fromView = "exercises") {
   const ex = DB.getExerciseById(exerciseId);
@@ -747,12 +783,15 @@ function renderExerciseProgressView() {
   if (!progressExerciseId) return;
 
   const logs = DB.getLogsForExercise(progressExerciseId);
-  const series = Charts.buildExerciseSeries(logs);
+  const fullSeries = Charts.buildExerciseSeries(logs);
 
   btnMetricE1RM.classList.toggle("active", progressMetric === "e1rm");
   btnMetricWeight.classList.toggle("active", progressMetric === "weight");
+  exRangeButtons.forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.range === exRange);
+  });
 
-  if (series.length === 0) {
+  if (fullSeries.length === 0) {
     exProgressStats.innerHTML = `
       <div class="stat-card">
         <div class="stat-label">Mejor e1RM (PR)</div>
@@ -763,6 +802,8 @@ function renderExerciseProgressView() {
         <div class="stat-value">--</div>
       </div>
     `;
+    Charts.destroy("ex-progress-chart");
+    exChartEmpty.textContent = "Registra al menos una sesión en este ejercicio para ver tu gráfica.";
     exChartEmpty.style.display = "block";
     exChartWrap.style.display = "none";
     exHistoryList.innerHTML = `
@@ -771,8 +812,8 @@ function renderExerciseProgressView() {
     return;
   }
 
-  const bestDay = series.reduce((best, cur) => (cur.bestE1RM > best.bestE1RM ? cur : best), series[0]);
-  const latestDay = series[series.length - 1];
+  const bestDay = fullSeries.reduce((best, cur) => (cur.bestE1RM > best.bestE1RM ? cur : best), fullSeries[0]);
+  const latestDay = fullSeries[fullSeries.length - 1];
   const bs = bestDay.bestE1RMSet;
   const ls = latestDay.bestE1RMSet;
 
@@ -789,11 +830,19 @@ function renderExerciseProgressView() {
     </div>
   `;
 
-  exChartEmpty.style.display = "none";
-  exChartWrap.style.display = "block";
-  Charts.renderExerciseProgressChart("ex-progress-chart", series, progressMetric);
+  const visibleSeries = Charts.filterByRange(fullSeries, exRange, DB.getTodayDate());
 
-  // Historial completo de sesiones (más reciente primero)
+  if (visibleSeries.length === 0) {
+    Charts.destroy("ex-progress-chart");
+    exChartEmpty.textContent = `Sin sesiones en los últimos ${exRange} días.`;
+    exChartEmpty.style.display = "block";
+    exChartWrap.style.display = "none";
+  } else {
+    exChartEmpty.style.display = "none";
+    exChartWrap.style.display = "block";
+    Charts.renderExerciseProgressChart("ex-progress-chart", visibleSeries, progressMetric);
+  }
+
   exHistoryList.innerHTML = logs.map(log => {
     const bestOfLog = log.sets.reduce((max, s) => {
       const val = Charts.calcE1RM(s.weight, s.reps, s.rir);
