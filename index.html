@@ -115,6 +115,16 @@
       </div>
 
       <div class="card">
+        <div class="log-topbar">
+          <input id="log-date" type="date" class="log-date-input" aria-label="Fecha del entrenamiento">
+          <button type="button" id="btn-open-ex-progress" class="btn btn-secondary btn-sm">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/>
+              <polyline points="16 7 22 7 22 13"/>
+            </svg>
+            <span>Progreso</span>
+          </button>
+        </div>
         <div class="sets-header">
           <span>#</span>
           <span>Kg</span>
@@ -181,6 +191,30 @@
       </div>
     </section>
     
+    <!-- VISTA 6: PROGRESO Y e1RM POR EJERCICIO -->
+    <section id="view-exercise-progress" class="view">
+      <div id="ex-progress-stats" class="stats-grid"></div>
+
+      <div class="card">
+        <div class="segmented-control">
+          <button type="button" id="btn-metric-e1rm" class="seg-btn active">e1RM (Epley + RIR)</button>
+          <button type="button" id="btn-metric-weight" class="seg-btn">Peso máximo</button>
+        </div>
+
+        <div id="ex-chart-empty" class="empty-state" style="padding: 24px 12px;">
+          Registra al menos una sesión en este ejercicio para ver tu gráfica.
+        </div>
+        <div id="ex-chart-wrap" class="chart-wrapper" style="display: none;">
+          <canvas id="ex-progress-chart"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title" style="margin-bottom: 10px;">Historial de sesiones</div>
+        <div id="ex-history-list"></div>
+      </div>
+    </section>
+
   </main>
 
   <div id="toast" class="toast"></div>

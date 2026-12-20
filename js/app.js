@@ -9,7 +9,8 @@ const ICONS = {
   down: `<svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>`,
   x: `<svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>`,
   check: `<svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
-  chevronRight: `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>`
+  chevronRight: `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>`,
+  trend: `<svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>`
 };
 
 function escapeHtml(text) {
@@ -36,6 +37,9 @@ const btnHeaderBack = document.getElementById("btn-header-back");
 let currentView = "routines";
 let activeRoutineId = null;
 let activeExerciseId = null;
+let progressExerciseId = null;
+let progressReturnView = "exercises";
+let progressMetric = "e1rm";
 
 function switchView(viewName, customTitle = null) {
   currentView = viewName;
@@ -44,21 +48,27 @@ function switchView(viewName, customTitle = null) {
   document.getElementById(`view-${viewName}`).classList.add("active");
 
   let navTarget = "routines";
-  if (viewName === "exercises") navTarget = "exercises";
-  if (viewName === "weight") navTarget = "weight";
+  if (viewName === "exercises" || (viewName === "exercise-progress" && progressReturnView === "exercises")) {
+    navTarget = "exercises";
+  } else if (viewName === "weight") {
+    navTarget = "weight";
+  }
 
   document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
   document.querySelector(`.nav-btn[data-view="${navTarget}"]`).classList.add("active");
 
   btnHeaderBack.style.display =
-    (viewName === "workout" || viewName === "exercise-log") ? "inline-flex" : "none";
+    (viewName === "workout" || viewName === "exercise-log" || viewName === "exercise-progress")
+      ? "inline-flex"
+      : "none";
 
   const defaultTitles = {
     routines: "Rutinas",
     exercises: "Catálogo de Ejercicios",
     workout: "Entrenando",
     "exercise-log": "Ejercicio",
-    weight: "Peso Corporal"
+    weight: "Peso Corporal",
+    "exercise-progress": "Progreso"
   };
   headerTitle.textContent = customTitle || defaultTitles[viewName];
 
@@ -76,7 +86,13 @@ function switchView(viewName, customTitle = null) {
 }
 
 btnHeaderBack.addEventListener("click", () => {
-  if (currentView === "exercise-log" && activeRoutineId) {
+  if (currentView === "exercise-progress") {
+    if (progressReturnView === "exercise-log" && activeExerciseId) {
+      openExerciseLogger(activeExerciseId);
+    } else {
+      switchView("exercises");
+    }
+  } else if (currentView === "exercise-log" && activeRoutineId) {
     startWorkout(activeRoutineId);
   } else {
     switchView("routines");
@@ -121,7 +137,10 @@ function renderExercises() {
         ? `<div class="card-note">${ICONS.note}<span>${escapeHtml(ex.notes)}</span></div>`
         : `<div class="card-note" style="opacity: 0.45;">Sin notas fijas</div>`
       }
-      <div class="actions-row">
+      <div class="actions-wrap">
+        <button class="btn btn-primary btn-sm" onclick="openExerciseProgress('${ex.id}', 'exercises')">
+          ${ICONS.trend}<span>Progreso</span>
+        </button>
         <button class="btn btn-secondary btn-sm" onclick="startEditExercise('${ex.id}')">
           ${ICONS.edit}<span>Editar</span>
         </button>
@@ -408,6 +427,8 @@ btnCancelRut.addEventListener("click", resetRoutineForm);
 const workoutExercisesList = document.getElementById("workout-exercises-list");
 const logExNotes = document.getElementById("log-ex-notes");
 const notesStatus = document.getElementById("notes-status");
+const logDateInput = document.getElementById("log-date");
+const btnOpenExProgress = document.getElementById("btn-open-ex-progress");
 const setsContainer = document.getElementById("sets-container");
 const btnAddSet = document.getElementById("btn-add-set");
 const btnSaveSets = document.getElementById("btn-save-sets");
@@ -465,6 +486,7 @@ function openExerciseLogger(exerciseId) {
   activeExerciseId = exerciseId;
   logExNotes.value = ex.notes || "";
   notesStatus.innerHTML = "";
+  logDateInput.value = DB.getTodayDate();
 
   const lastLog = DB.getLastLogForExercise(exerciseId);
   renderSetRows(lastLog);
@@ -472,6 +494,11 @@ function openExerciseLogger(exerciseId) {
 
   switchView("exercise-log", ex.name);
 }
+
+btnOpenExProgress.addEventListener("click", () => {
+  if (!activeExerciseId) return;
+  openExerciseProgress(activeExerciseId, "exercise-log");
+});
 
 function createSetRowElement(setNumber, prevSet = null) {
   const row = document.createElement("div");
@@ -525,7 +552,8 @@ function renderLastLogSummary(lastLog) {
 
   const rowsHtml = lastLog.sets.map((s, i) => {
     const rirText = (s.rir !== null && s.rir !== undefined) ? ` · RIR ${s.rir}` : "";
-    return `<li>Serie ${i + 1}: <strong>${s.weight} kg</strong> × ${s.reps} reps${rirText}</li>`;
+    const e1rm = Charts.calcE1RM(s.weight, s.reps, s.rir);
+    return `<li>Serie ${i + 1}: <strong>${s.weight} kg</strong> × ${s.reps} reps${rirText} <span style="color: var(--accent-light);">(e1RM ${e1rm})</span></li>`;
   }).join("");
 
   lastLogSummary.innerHTML = `
@@ -593,7 +621,8 @@ btnSaveSets.addEventListener("click", () => {
     return;
   }
 
-  DB.addWorkoutLog(activeExerciseId, activeRoutineId, parsedSets);
+  const chosenDate = logDateInput.value || DB.getTodayDate();
+  DB.addWorkoutLog(activeExerciseId, activeRoutineId, parsedSets, chosenDate);
 
   const newLastLog = DB.getLastLogForExercise(activeExerciseId);
   renderSetRows(newLastLog);
@@ -656,7 +685,6 @@ function renderWeightView() {
   weightChartWrap.style.display = "block";
   Charts.renderBodyWeightChart("weight-chart", entries);
 
-  // Historial ordenado del más reciente al más antiguo
   const newestFirst = [...series].reverse();
   weightHistoryList.innerHTML = newestFirst.map(item => `
     <div class="weight-item">
@@ -693,6 +721,124 @@ weightForm.addEventListener("submit", (event) => {
   bwValueInput.value = "";
   renderWeightView();
   showToast("Peso guardado");
+});
+
+// ==========================================
+// 5. PROGRESO Y e1RM POR EJERCICIO
+// ==========================================
+const exProgressStats = document.getElementById("ex-progress-stats");
+const btnMetricE1RM = document.getElementById("btn-metric-e1rm");
+const btnMetricWeight = document.getElementById("btn-metric-weight");
+const exChartEmpty = document.getElementById("ex-chart-empty");
+const exChartWrap = document.getElementById("ex-chart-wrap");
+const exHistoryList = document.getElementById("ex-history-list");
+
+function openExerciseProgress(exerciseId, fromView = "exercises") {
+  const ex = DB.getExerciseById(exerciseId);
+  if (!ex) return;
+
+  progressExerciseId = exerciseId;
+  progressReturnView = fromView;
+  switchView("exercise-progress", ex.name);
+  renderExerciseProgressView();
+}
+
+function renderExerciseProgressView() {
+  if (!progressExerciseId) return;
+
+  const logs = DB.getLogsForExercise(progressExerciseId);
+  const series = Charts.buildExerciseSeries(logs);
+
+  btnMetricE1RM.classList.toggle("active", progressMetric === "e1rm");
+  btnMetricWeight.classList.toggle("active", progressMetric === "weight");
+
+  if (series.length === 0) {
+    exProgressStats.innerHTML = `
+      <div class="stat-card">
+        <div class="stat-label">Mejor e1RM (PR)</div>
+        <div class="stat-value">--</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Último e1RM</div>
+        <div class="stat-value">--</div>
+      </div>
+    `;
+    exChartEmpty.style.display = "block";
+    exChartWrap.style.display = "none";
+    exHistoryList.innerHTML = `
+      <div style="font-size: 0.88rem; color: var(--text-muted);">Sin sesiones registradas todavía.</div>
+    `;
+    return;
+  }
+
+  const bestDay = series.reduce((best, cur) => (cur.bestE1RM > best.bestE1RM ? cur : best), series[0]);
+  const latestDay = series[series.length - 1];
+  const bs = bestDay.bestE1RMSet;
+  const ls = latestDay.bestE1RMSet;
+
+  exProgressStats.innerHTML = `
+    <div class="stat-card">
+      <div class="stat-label">Mejor e1RM (PR)</div>
+      <div class="stat-value" style="color: var(--accent-light);">${bestDay.bestE1RM.toFixed(1)} kg</div>
+      <div class="stat-sub">${bs.weight} kg × ${bs.reps} (${bestDay.date})</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Último e1RM</div>
+      <div class="stat-value">${latestDay.bestE1RM.toFixed(1)} kg</div>
+      <div class="stat-sub">${ls.weight} kg × ${ls.reps} (${latestDay.date})</div>
+    </div>
+  `;
+
+  exChartEmpty.style.display = "none";
+  exChartWrap.style.display = "block";
+  Charts.renderExerciseProgressChart("ex-progress-chart", series, progressMetric);
+
+  // Historial completo de sesiones (más reciente primero)
+  exHistoryList.innerHTML = logs.map(log => {
+    const bestOfLog = log.sets.reduce((max, s) => {
+      const val = Charts.calcE1RM(s.weight, s.reps, s.rir);
+      return val > max ? val : max;
+    }, 0);
+
+    const setsHtml = log.sets.map((s, i) => {
+      const rirTxt = (s.rir !== null && s.rir !== undefined) ? ` · RIR ${s.rir}` : "";
+      const e1rm = Charts.calcE1RM(s.weight, s.reps, s.rir);
+      return `<li>Serie ${i + 1}: <strong style="color: var(--text);">${s.weight} kg</strong> × ${s.reps} reps${rirTxt} (e1RM ${e1rm})</li>`;
+    }).join("");
+
+    return `
+      <div class="session-card">
+        <div class="session-header">
+          <span class="session-date">${log.date}</span>
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <span class="badge">e1RM ${bestOfLog.toFixed(1)} kg</span>
+            <button type="button" class="btn btn-danger btn-icon"
+              onclick="deleteLogFromProgress('${log.id}')" aria-label="Eliminar sesión">
+              ${ICONS.trash}
+            </button>
+          </div>
+        </div>
+        <ul class="session-sets">${setsHtml}</ul>
+      </div>
+    `;
+  }).join("");
+}
+
+function deleteLogFromProgress(logId) {
+  if (!confirm("¿Eliminar esta sesión del historial?")) return;
+  DB.deleteWorkoutLog(logId);
+  renderExerciseProgressView();
+  showToast("Sesión eliminada");
+}
+
+btnMetricE1RM.addEventListener("click", () => {
+  progressMetric = "e1rm";
+  renderExerciseProgressView();
+});
+
+btnMetricWeight.addEventListener("click", () => {
+  progressMetric = "weight";
+  renderExerciseProgressView();
 });
 
 // Arranque inicial

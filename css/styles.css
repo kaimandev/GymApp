@@ -618,3 +618,83 @@ input[type="date"] {
   font-weight: 700;
   color: var(--text);
 }
+
+/* --- PASO 3.2: PROGRESO POR EJERCICIO Y e1RM --- */
+.log-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.log-date-input {
+  width: auto;
+  flex: 1;
+  padding: 8px 12px;
+  font-size: 0.9rem;
+}
+
+.segmented-control {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 4px;
+  margin-bottom: 10px;
+}
+
+.seg-btn {
+  background: transparent;
+  color: var(--text-muted);
+  border: none;
+  border-radius: 7px;
+  padding: 8px 10px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.seg-btn.active {
+  background: var(--accent);
+  color: #FFFFFF;
+}
+
+.session-card {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+  margin-bottom: 8px;
+}
+
+.session-card:last-child {
+  margin-bottom: 0;
+}
+
+.session-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.session-date {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.session-sets {
+  list-style: none;
+  font-size: 0.86rem;
+  color: var(--text-muted);
+}
+
+.session-sets li {
+  padding: 3px 0;
+}

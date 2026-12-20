@@ -148,12 +148,18 @@ const DB = {
   },
 
   // --- REGISTROS DE ENTRENAMIENTO ---
-  addWorkoutLog(exerciseId, routineId, sets) {
+  addWorkoutLog(exerciseId, routineId, sets, customDate = null) {
     const data = this.load();
+    const today = this.getTodayDate();
+    const date = customDate || today;
+    const timestamp = (date === today)
+      ? Date.now()
+      : new Date(`${date}T12:00:00`).getTime();
+
     const newLog = {
       id: this.generateId("log"),
-      timestamp: Date.now(),
-      date: this.getTodayDate(),
+      timestamp,
+      date,
       routineId,
       exerciseId,
       sets
@@ -167,7 +173,7 @@ const DB = {
     const data = this.load();
     return data.workoutLogs
       .filter(log => log.exerciseId === exerciseId)
-      .sort((a, b) => b.timestamp - a.timestamp);
+      .sort((a, b) => b.date.localeCompare(a.date) || b.timestamp - a.timestamp);
   },
 
   getLastLogForExercise(exerciseId) {
